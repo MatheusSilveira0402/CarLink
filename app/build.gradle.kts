@@ -127,6 +127,9 @@ android {
         }
         release {
             ndk { abiFilters += releaseAbis }
+            // Fork: `-Pcarlink.releaseIdSuffix=.hudtest` makes a shrunk test build that installs next to
+            // the official CarLink (the package the debug build uses).
+            providers.gradleProperty("carlink.releaseIdSuffix").orNull?.let { applicationIdSuffix = it }
             // R8 shrinks and optimizes code and resources, without renaming (-dontobfuscate):
             // app rules in src/main/keepRules/carlink.keep, engine rules in the engines'
             // consumer files (design/RESEARCH_2026-10_R8_PLATFORM.md, phase 1).
