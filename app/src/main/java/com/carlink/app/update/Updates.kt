@@ -16,6 +16,12 @@ object Updates {
     const val RELEASE_PACKAGE = "com.carlink.app"
     private const val TAG = "CarLink-Update"
 
+    /**
+     * Off in this fork: upstream's releases are signed with upstream's key and would never install
+     * over a fork build, and the fork has no release feed of its own yet.
+     */
+    const val UPDATES_ENABLED = false
+
     @Volatile private var instance: UpdateController? = null
 
     fun get(context: Context): UpdateController = instance ?: synchronized(this) {
@@ -28,7 +34,7 @@ object Updates {
      * build (`-Pcarlink.field`, docs/perf/LEDGER.md) is a test build and never updates itself.
      */
     fun isSupported(context: Context): Boolean =
-        !BuildConfig.DEBUG && !BuildConfig.FIELD_BUILD && context.packageName == RELEASE_PACKAGE &&
+        UPDATES_ENABLED && !BuildConfig.DEBUG && !BuildConfig.FIELD_BUILD && context.packageName == RELEASE_PACKAGE &&
             AndroidApkInspector.ownSigners(context) == setOf(ReleaseKey.normalized)
 
     private fun create(app: Context): UpdateController {
