@@ -33,7 +33,9 @@ class FlutterHomeActivity : FlutterActivity() {
         bridge = SessionBridge(
             session = Connection.get(this),
             phones = PhonesRepository(this),
-            openClassicHome = { startActivity(Intent(this, HomeActivity::class.java)) },
+            openClassicHome = {
+                startActivity(Intent(this, HomeActivity::class.java).putExtra(HomeActivity.EXTRA_FROM_FLUTTER, true))
+            },
         ).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
     }
 

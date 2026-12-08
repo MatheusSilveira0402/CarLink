@@ -25,4 +25,6 @@
     <string name="carlink_state_selected">Selected</string>
     <!-- Fork: launcher label of the Flutter Home while it is built. -->
     <string name="carlink_flutter_home_label">CarLink (new UI)</string>
+    <!-- Fork: returns from the Compose Home to the Flutter Home. -->
+    <string name="carlink_flutter_back">Voltar</string>
 </resources>

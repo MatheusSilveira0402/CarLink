@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.carlink.core.core.PhoneKind
 import com.carlink.core.connection.Connection
@@ -30,12 +31,15 @@ class HomeActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) { consumeAutoPhone(intent); consumeRecovery(intent); consumeCarSettings(intent) }
+        fromFlutter = intent.getBooleanExtra(EXTRA_FROM_FLUTTER, false) ||
+            savedInstanceState?.getBoolean(EXTRA_FROM_FLUTTER) == true
         setContent {
             val display by vm.display.collectAsStateWithLifecycle()
             val profile = remember(display.uiProfileMode) { UiProfileDetector.detect(this, display.uiProfileMode) }
             CarLinkTheme(profile, display.themeMode, display.interfaceScale, display.liteRendering) {
                 androidx.compose.foundation.layout.Box {
                     CarLinkApp(vm, onExitToCarHome = ::exitToCarHome)
+                    if (fromFlutter) com.carlink.app.flutter.BackToFlutterButton(::backToFlutter)
                     UpdatePrompt()
                 }
             }
@@ -93,14 +97,31 @@ class HomeActivity : ComponentActivity() {
         UsbWatcher.get(this).start()
     }
 
-    /** Back on Home goes to the car's own launcher, as DiAuto's "Car home" did. */
+    /** Fork: Home was opened from the Flutter Home, so Back and "Voltar" return there. */
+    private var fromFlutter by androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(EXTRA_FROM_FLUTTER, fromFlutter)
+    }
+
+    private fun backToFlutter() {
+        fromFlutter = false
+        startActivity(Intent(this, com.carlink.app.flutter.FlutterHomeActivity::class.java))
+    }
+
+    /** Back on Home goes to the car's own launcher, as DiAuto's "Car home" did (fork: or to the Flutter Home). */
     private fun exitToCarHome() {
+        if (fromFlutter) return backToFlutter()
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { startActivity(home) }.onFailure { moveTaskToBack(true) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // A new open from the Flutter Home sets it; the launcher icon clears it; anything else keeps it.
+        fromFlutter = intent.getBooleanExtra(EXTRA_FROM_FLUTTER, false) ||
+            (fromFlutter && intent.action != Intent.ACTION_MAIN)
         consumeAutoPhone(intent)
         consumeRecovery(intent)
         consumeCarSettings(intent)
@@ -140,6 +161,8 @@ class HomeActivity : ComponentActivity() {
         const val EXTRA_AUTO_PHONE_ADDRESS = "com.carlink.app.extra.AUTO_PHONE_ADDRESS"
         const val EXTRA_AUTO_PHONE_KIND = "com.carlink.app.extra.AUTO_PHONE_KIND"
         const val EXTRA_AUTO_PHONE_NAME = "com.carlink.app.extra.AUTO_PHONE_NAME"
+        /** Fork: set by the Flutter Home's SessionBridge when it opens this screen. */
+        const val EXTRA_FROM_FLUTTER = "com.carlink.app.extra.FROM_FLUTTER"
         private const val PREWARM_DELAY_MILLIS = 2_500L
         private const val UPDATE_CHECK_DELAY_MILLIS = 8_000L
         fun intent(context: Context): Intent = Intent(context, HomeActivity::class.java)

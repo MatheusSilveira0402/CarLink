@@ -121,7 +121,9 @@ android {
         debug {
             applicationIdSuffix = providers.gradleProperty("carlink.debugApplicationIdSuffix").get()
             versionNameSuffix = "-hud-test"
-            ndk { abiFilters += deviceAbis + "x86_64" }
+            // Fork: `-Pcarlink.debugAbis=armeabi-v7a` builds a debug APK for one head unit only.
+            val debugAbis = providers.gradleProperty("carlink.debugAbis").orNull?.split(",")?.map { it.trim() }
+            ndk { abiFilters += debugAbis ?: (deviceAbis + "x86_64") }
         }
         release {
             ndk { abiFilters += releaseAbis }
