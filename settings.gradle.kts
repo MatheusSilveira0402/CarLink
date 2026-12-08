@@ -19,6 +19,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Fork: the Flutter Home module (`flutter build aar` in carlink_ui/) and Flutter's engine.
+        maven {
+            url = uri("carlink_ui/build/host/outputs/repo")
+            content { includeGroup("com.carlink.carlink_ui") }
+        }
+        maven {
+            url = uri("https://storage.googleapis.com/download.flutter.io")
+            content { includeGroup("io.flutter") }
+        }
         // libsu (Android Auto engine root helper) is only published on JitPack.
         maven {
             url = uri("https://jitpack.io")

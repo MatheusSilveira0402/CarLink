@@ -236,6 +236,8 @@ tasks.register("recordScreenshots") {
 }
 
 dependencies {
+    // Fork: the Flutter Home, built by `flutter build aar` in carlink_ui/ (carlink_ui/README.md).
+    implementation("com.carlink.carlink_ui:flutter_release:1.0")
     implementation(project(":carlink-core"))
     implementation(project(":carplay-common"))
     implementation(project(":carplay-shared"))
