@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Fork: pt-BR of values/carlink_engine_overrides.xml (and app_name). The engines carry their own
+  values-pt-rBR, which beats the app's English values/ on a Portuguese system; every override
+  needs its pt-BR copy here, or the driver sees "DiPlay" again. Keep the engines' placeholders.
+-->
+<resources>
+    <string name="app_name">CarLink</string>
+    <string name="diplay">CarLink</string>
+    <string name="back_to_diplay">Voltar ao CarLink</string>
+    <string name="could_not_start_carplay_return_to_diplay_and_check_app_per">Não foi possível iniciar o CarPlay. Volte ao CarLink e confira as permissões do app.</string>
+    <string name="allow_nearby_devices_for_diplay_in_the_head_unit_s_app_per">Permita Dispositivos por perto para o CarLink nas permissões de apps da central.</string>
+    <string name="allow_precise_location_for_diplay_in_the_head_unit_s_app_p">Permita a Localização precisa para o CarLink nas permissões de apps da central.</string>
+    <string name="existing_wifi_instructions">Conecte o carro e o iPhone ao mesmo Wi-Fi externo nas configurações do sistema. Digite o nome exato e a senha WPA2 abaixo; deixe a senha vazia só para rede aberta. Use WPA2 ou o modo misto WPA2/WPA3 e desligue o isolamento de clientes no roteador. O CarLink mantém essa conexão Wi-Fi e não cria hotspot.</string>
+    <string name="open_diplay_settings_hint">Durante o CarPlay, deslize para baixo com %1$d dedos para abrir o menu do CarPlay.</string>
+    <string name="carplay_settings">Menu do CarPlay</string>
+    <string name="side_panel_full_screen">Tela cheia</string>
+    <string name="setup_error_auth">Faltam neste build os arquivos de autenticação do CarPlay. O Diagnóstico do CarLink (Configurações, no fim da barra) explica o que é preciso.</string>
+    <string name="cluster_waiting_for_map">CarLink · esperando o mapa do CarPlay</string>
+    <string name="wheel_key_service_label">Teclas do volante do CarLink</string>
+    <string name="wheel_key_service_description">Deixa o CarLink usar as teclas do volante escolhidas para dar zoom no mapa do CarPlay no painel e navegar na tela do CarPlay. Só recebe os toques nas teclas e não lê a tela.</string>
+
+    <string name="exit_dialog_title">Android Auto</string>
+    <string name="exit_dialog_stop">Desconectar</string>
+    <string name="exit_dialog_background">Deixar em segundo plano</string>
+    <string name="gesture_hint">Dica: deslize da borda esquerda com dois dedos para abrir o menu do Android Auto.</string>
+
+    <string name="notification_service_running">Android Auto pronto</string>
+    <string name="boot_loop_paused_generic">Este aparelho reiniciou três vezes seguidas logo depois de o CarLink iniciar o Android Auto sem fio, então o sem fio ficou desligado desta vez. O USB continua funcionando. Abra o CarLink para ligar de novo.</string>
+    <string name="boot_loop_paused_native_wifi_direct">Este aparelho reiniciou três vezes seguidas logo depois de o CarLink iniciar o Android Auto sem fio, então o sem fio ficou desligado desta vez. Em algumas centrais o chip de Wi-Fi derruba o sistema quando um celular entra numa rede Wi-Fi Direct. Tente o hotspot do carro como método sem fio. O USB continua funcionando.</string>
+</resources>

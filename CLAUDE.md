@@ -16,8 +16,10 @@ standalone DiPlay app. In CarLink they are reference only. Where they differ, Ca
 - Do not add settings to `DiPlayActivity` or any engine settings screen; the driver never sees
   them. Settings live in CarLink's UI (`app/.../ui/settings`) and reach the engines through
   `UnifiedSettings` and `CarPlaySettings`.
-- CarLink ships English only. New CarLink strings go in `values/` with the `carlink_` prefix; do
-  not add translations.
+- This fork ships English and Brazilian Portuguese (upstream is English only). New CarLink
+  strings go in `values/` with the `carlink_` prefix and get a pt-BR copy in `values-pt-rBR/`.
+  Any engine string overridden in `values/` needs its pt-BR copy too, or the engine's own
+  pt-BR wins on a Portuguese system.
 - Change engine code only through small `// CarLink` hooks, each with a row in
   `docs/VENDOR_CHANGES.md`. Update an engine with the upstream-diff procedure in that file, never
   with `git subtree pull`.

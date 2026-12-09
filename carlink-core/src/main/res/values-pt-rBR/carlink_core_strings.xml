@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: pt-BR. -->
+<resources>
+    <string name="carlink_core_usb_always_hint">Marque \'Sempre\' para o CarLink no aviso de USB, assim o iPhone conecta sem perguntar.</string>
+    <string name="carlink_core_ipad_no_carplay">iPad e iPod não rodam CarPlay. Conecte um iPhone.</string>
+</resources>
