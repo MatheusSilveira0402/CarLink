@@ -17,6 +17,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
  */
 class FlutterHomeActivity : FlutterActivity() {
     private var bridge: SessionBridge? = null
+    private var media: NowPlayingBridge? = null
+    private var speed: SpeedBridge? = null
 
     /** One engine for the whole main process, kept warm so reopening Home costs no Dart start-up. */
     override fun provideFlutterEngine(context: Context): FlutterEngine =
@@ -37,15 +39,23 @@ class FlutterHomeActivity : FlutterActivity() {
                 startActivity(Intent(this, HomeActivity::class.java).putExtra(HomeActivity.EXTRA_FROM_FLUTTER, true))
             },
         ).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
+        media?.stop()
+        speed?.stop()
+        media = NowPlayingBridge(this).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
+        speed = SpeedBridge(this).also { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
     }
 
     override fun onStart() {
         super.onStart()
         bridge?.start()
+        media?.start()
+        speed?.start()
     }
 
     override fun onStop() {
         bridge?.stop()
+        media?.stop()
+        speed?.stop()
         super.onStop()
     }
 

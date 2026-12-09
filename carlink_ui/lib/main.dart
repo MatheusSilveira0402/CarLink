@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'media_bridge.dart';
 import 'session_bridge.dart';
 import 'theme.dart';
 
@@ -31,8 +32,13 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final SessionBridge _bridge = SessionBridge();
+  final MediaBridge _media = MediaBridge();
   StreamSubscription<SessionInfo>? _sub;
+  StreamSubscription<Map<Object?, Object?>>? _mediaSub;
+  StreamSubscription<int?>? _speedSub;
   SessionInfo _session = SessionInfo.idle;
+  NowPlaying _nowPlaying = const NowPlaying();
+  int? _speed;
   int _dockIndex = 0;
 
   @override
@@ -40,11 +46,15 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _sub = _bridge.states().listen((s) => setState(() => _session = s));
+    _mediaSub = _media.states().listen((m) => setState(() => _nowPlaying = _nowPlaying.merge(m)));
+    _speedSub = _media.speed().listen((v) => setState(() => _speed = v));
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _mediaSub?.cancel();
+    _speedSub?.cancel();
     super.dispose();
   }
 
@@ -88,12 +98,12 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                 ),
                                 const SizedBox(width: 16),
-                                const Expanded(flex: 10, child: NowPlayingCard()),
+                                Expanded(flex: 10, child: NowPlayingCard(nowPlaying: _nowPlaying, media: _media)),
                               ],
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Expanded(flex: 8, child: DriveCard(speedKmh: 0)),
+                          Expanded(flex: 8, child: DriveCard(speedKmh: _speed)),
                         ],
                       ),
                     ),
@@ -308,11 +318,59 @@ class ConnectCard extends StatelessWidget {
   }
 }
 
-class NowPlayingCard extends StatelessWidget {
-  const NowPlayingCard({super.key});
+class NowPlayingCard extends StatefulWidget {
+  const NowPlayingCard({super.key, required this.nowPlaying, required this.media});
+
+  final NowPlaying nowPlaying;
+  final MediaBridge media;
+
+  @override
+  State<NowPlayingCard> createState() => _NowPlayingCardState();
+}
+
+class _NowPlayingCardState extends State<NowPlayingCard> {
+  /// Advances the progress bar between updates, once a second and only while playing.
+  Timer? _ticker;
+  int _extraMs = 0;
+
+  @override
+  void didUpdateWidget(NowPlayingCard old) {
+    super.didUpdateWidget(old);
+    final np = widget.nowPlaying;
+    if (np.positionMs != old.nowPlaying.positionMs || np.playing != old.nowPlaying.playing) _extraMs = 0;
+    _syncTicker();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (widget.nowPlaying.playing && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _extraMs += 1000));
+    } else if (!widget.nowPlaying.playing) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  static String _clock(int ms) {
+    final s = ms ~/ 1000;
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final np = widget.nowPlaying;
+    final position = (np.positionMs + _extraMs).clamp(0, np.durationMs > 0 ? np.durationMs : 1 << 31);
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: cardDecoration(),
@@ -323,41 +381,108 @@ class NowPlayingCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(color: CarColors.button, borderRadius: BorderRadius.circular(16)),
-                child: const Icon(Icons.music_note_rounded, size: 52, color: CarColors.textSecondary),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: np.art != null
+                      ? Image.memory(np.art!, key: ValueKey(np.artVersion), fit: BoxFit.cover, gaplessPlayback: true,
+                          cacheWidth: 224, filterQuality: FilterQuality.low)
+                      : const ColoredBox(
+                          color: CarColors.button,
+                          child: Icon(Icons.music_note_rounded, size: 52, color: CarColors.textSecondary)),
+                ),
               ),
               const SizedBox(width: 18),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Nada tocando', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 6),
-                    Text('Conecte o celular para ver a música', maxLines: 2,
-                        style: TextStyle(fontSize: 19, color: CarColors.textSecondary)),
+                    Text(np.hasSong ? np.title! : 'Nada tocando', maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Text(
+                      np.hasSong ? (np.artist ?? '') : (np.access ? 'Conecte o celular para ver a música' : 'Permita o acesso para ver a música'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 20, color: CarColors.textSecondary),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
           const Spacer(),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: const LinearProgressIndicator(value: 0, minHeight: 6, backgroundColor: CarColors.button),
-          ),
-          const SizedBox(height: 14),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Icon(Icons.skip_previous_rounded, size: 44, color: CarColors.textSecondary),
-              Icon(Icons.play_circle_outline_rounded, size: 60, color: CarColors.textSecondary),
-              Icon(Icons.skip_next_rounded, size: 44, color: CarColors.textSecondary),
-            ],
-          ),
+          if (!np.access)
+            SizedBox(
+              height: 64,
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: widget.media.openAccess,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: CarColors.accent,
+                  side: const BorderSide(color: CarColors.accent, width: 2),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                ),
+                child: const Text('Permitir acesso à música'),
+              ),
+            )
+          else ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: np.durationMs > 0 ? position / np.durationMs : 0,
+                minHeight: 6,
+                backgroundColor: CarColors.button,
+                color: CarColors.accent,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Text(np.durationMs > 0 ? _clock(position) : '', style: const TextStyle(fontSize: 15, color: CarColors.textSecondary)),
+                const Spacer(),
+                Text(np.durationMs > 0 ? _clock(np.durationMs) : '', style: const TextStyle(fontSize: 15, color: CarColors.textSecondary)),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _MediaButton(icon: Icons.skip_previous_rounded, size: 44, enabled: np.hasSong, onTap: widget.media.previous),
+                _MediaButton(
+                  icon: np.playing ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded,
+                  size: 60,
+                  enabled: np.hasSong,
+                  onTap: np.playing ? widget.media.pause : widget.media.play,
+                ),
+                _MediaButton(icon: Icons.skip_next_rounded, size: 44, enabled: np.hasSong, onTap: widget.media.next),
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _MediaButton extends StatelessWidget {
+  const _MediaButton({required this.icon, required this.size, required this.enabled, required this.onTap});
+
+  final IconData icon;
+  final double size;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: SizedBox(
+        width: 76,
+        height: 64,
+        child: Icon(icon, size: size, color: enabled ? CarColors.textPrimary : CarColors.textSecondary),
       ),
     );
   }
@@ -366,7 +491,8 @@ class NowPlayingCard extends StatelessWidget {
 class DriveCard extends StatelessWidget {
   const DriveCard({super.key, required this.speedKmh});
 
-  final int speedKmh;
+  /// Null without a GPS fix: shown as "--".
+  final int? speedKmh;
 
   @override
   Widget build(BuildContext context) {
@@ -375,14 +501,18 @@ class DriveCard extends StatelessWidget {
       decoration: cardDecoration(),
       child: Row(
         children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('$speedKmh', style: const TextStyle(fontSize: 76, fontWeight: FontWeight.w700, height: 1)),
-              const Text('km/h', style: TextStyle(fontSize: 22, color: CarColors.textSecondary)),
-            ],
+          SizedBox(
+            width: 150,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(speedKmh?.toString() ?? '--',
+                    style: const TextStyle(fontSize: 76, fontWeight: FontWeight.w700, height: 1)),
+                const Text('km/h', style: TextStyle(fontSize: 22, color: CarColors.textSecondary)),
+              ],
+            ),
           ),
-          const SizedBox(width: 32),
+          const SizedBox(width: 16),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
