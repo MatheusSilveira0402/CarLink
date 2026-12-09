@@ -28,4 +28,5 @@
     <string name="notification_service_running">Android Auto pronto</string>
     <string name="boot_loop_paused_generic">Este aparelho reiniciou três vezes seguidas logo depois de o CarLink iniciar o Android Auto sem fio, então o sem fio ficou desligado desta vez. O USB continua funcionando. Abra o CarLink para ligar de novo.</string>
     <string name="boot_loop_paused_native_wifi_direct">Este aparelho reiniciou três vezes seguidas logo depois de o CarLink iniciar o Android Auto sem fio, então o sem fio ficou desligado desta vez. Em algumas centrais o chip de Wi-Fi derruba o sistema quando um celular entra numa rede Wi-Fi Direct. Tente o hotspot do carro como método sem fio. O USB continua funcionando.</string>
+    <string name="carlink_engine_open_carlink">Abrir o CarLink</string>
 </resources>
